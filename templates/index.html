@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meu controle financeiro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="container">
+    <header class="topo">
+      <div><p class="eyebrow">FINANÇAS PESSOAIS</p><h1>Meu controle</h1><p class="subtitulo">Registre suas movimentações e acompanhe o mês.</p></div>
+      <form class="filtro" method="get"><label for="mes">Mês</label><input id="mes" name="mes" type="month" value="{{ mes }}"><button>Ver mês</button></form>
+    </header>
+
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% if mensagens %}<div class="mensagens">{% for tipo, mensagem in mensagens %}<p class="aviso {{ tipo }}">{{ mensagem }}</p>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    <section class="resumos" aria-label="Resumo do mês">
+      <article class="cartao"><span>Receitas</span><strong class="verde">{{ receitas|reais }}</strong></article>
+      <article class="cartao"><span>Despesas</span><strong class="vermelho">{{ despesas|reais }}</strong></article>
+      <article class="cartao destaque"><span>Saldo do mês</span><strong>{{ saldo|reais }}</strong></article>
+    </section>
+
+    <section class="grade">
+      <form class="painel formulario" action="{{ url_for('adicionar') }}" method="post">
+        <h2>Adicionar movimentação</h2>
+        <label for="tipo">Tipo</label><select id="tipo" name="tipo" required><option value="despesa">Despesa</option><option value="receita">Receita</option></select>
+        <label for="descricao">Descrição</label><input id="descricao" name="descricao" maxlength="100" placeholder="Ex.: passagem de ônibus" required>
+        <label for="categoria">Categoria</label><select id="categoria" name="categoria" required>{% for categoria in categorias %}<option>{{ categoria }}</option>{% endfor %}</select>
+        <label for="valor">Valor (R$)</label><input id="valor" name="valor" inputmode="decimal" placeholder="0,00" required>
+        <label for="data">Data</label><input id="data" name="data" type="date" required>
+        <button class="botao-principal">Salvar movimentação</button>
+      </form>
+
+      <section class="painel historico">
+        <h2>Movimentações</h2>
+        {% if movimentacoes %}
+          <div class="tabela-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th></th></tr></thead><tbody>
+          {% for item in movimentacoes %}<tr><td>{{ item['data'][8:10] }}/{{ item['data'][5:7] }}</td><td>{{ item['descricao'] }}<small>{{ 'Receita' if item['tipo'] == 'receita' else 'Despesa' }}</small></td><td>{{ item['categoria'] }}</td><td class="{{ 'verde' if item['tipo'] == 'receita' else 'vermelho' }}">{{ '+' if item['tipo'] == 'receita' else '−' }} {{ item['valor_centavos']|reais }}</td><td><form action="{{ url_for('excluir', movimentacao_id=item['id']) }}" method="post" onsubmit="return confirm('Excluir esta movimentação?')"><button class="excluir" aria-label="Excluir {{ item['descricao'] }}">×</button></form></td></tr>{% endfor %}
+          </tbody></table></div>
+        {% else %}<p class="vazio">Nenhuma movimentação neste mês. Adicione a primeira ao lado.</p>{% endif %}
+      </section>
+    </section>
+    <footer>Seus dados ficam neste computador, no arquivo <code>financas.db</code>.</footer>
+  </main>
+  <script>document.getElementById('data').value = new Date().toISOString().slice(0, 10);</script>
+</body>
+</html>
